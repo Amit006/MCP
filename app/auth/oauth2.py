@@ -64,8 +64,10 @@ async def login(form_data: OAuth2PasswordRequestForm = Depends()):
     hashed = _FAKE_USERS.get(form_data.username)
     if not hashed or not verify_password(form_data.password, hashed):
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Incorrect credentials")
-    redis_client = aioredis.from_url(settings.redis_url)
     access = create_access_token({"sub": form_data.username})
+    if not settings.redis_enabled:
+        return Token(access_token=access, refresh_token="redis-disabled")
+    redis_client = aioredis.from_url(settings.redis_url)
     refresh = await create_refresh_token({"sub": form_data.username}, redis_client)
     return Token(access_token=access, refresh_token=refresh)
 
