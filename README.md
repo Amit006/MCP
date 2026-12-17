@@ -29,6 +29,7 @@ Claude Desktop / Claude Code          Your own apps
 | `rag_ingest` | Add a document into the RAG index (FAISS + BM25 hybrid) |
 | `neo4j_memory` | Store or retrieve long-term memory in a Neo4j knowledge graph |
 | `auth_tool` | Issue or validate JWT access tokens |
+| `word_count` | Counts the words in a block of text (demo tool — see DEMO.md) |
 
 ## Quick start
 
@@ -52,35 +53,38 @@ uvicorn app.main:app --reload --port 8000
 ```
 
 - Interactive docs: http://localhost:8000/docs
-- MCP SSE endpoint: http://localhost:8000/sse
+- Legacy MCP SSE endpoint: http://localhost:8000/sse
+- Real MCP Streamable HTTP endpoint: http://localhost:8000/mcp
 - HTTP API: http://localhost:8000/api/v1
 
-## Connect from Claude Desktop / Claude Code
+## Connect from Claude Code
 
-**Get a token first:**
+**Recommended: stdio transport (no HTTP auth needed)**
+
 ```bash
-curl -X POST http://localhost:8000/auth/token \
+claude mcp add anthropic-mcp-hub -e PYTHONPATH="/absolute/path/to/anthropic-mcp-hub" -- python -m app.mcp.stdio_server
+claude mcp list   # should show anthropic-mcp-hub as connected
+```
+
+Replace `/absolute/path/to/anthropic-mcp-hub` with this repo's absolute path, and `python` with your interpreter's path if it's not on `PATH` (e.g. a venv's `python.exe`).
+
+**Alternative: Streamable HTTP (JWT-protected, if you want the server running as a long-lived process)**
+
+```bash
+# 1. Start the server
+uvicorn app.main:app --port 8000
+
+# 2. Get a token
+TOKEN=$(curl -s -X POST http://localhost:8000/auth/token \
   -d "username=admin&password=changeme" \
-  -H "Content-Type: application/x-www-form-urlencoded"
+  -H "Content-Type: application/x-www-form-urlencoded" | jq -r .access_token)
+
+# 3. Register it
+claude mcp add --transport http anthropic-mcp-hub http://localhost:8000/mcp \
+  --header "Authorization: Bearer $TOKEN"
 ```
 
-**Add to `claude_desktop_config.json`:**
-```json
-{
-  "mcpServers": {
-    "anthropic-mcp-hub": {
-      "command": "curl",
-      "args": ["-N", "-H", "Authorization: Bearer YOUR_TOKEN", "http://localhost:8000/sse"]
-    }
-  }
-}
-```
-
-**Or via Claude Code CLI:**
-```bash
-claude mcp add anthropic-mcp-hub http://localhost:8000/sse \
-  --header "Authorization: Bearer YOUR_TOKEN"
-```
+**Legacy:** `/sse` + `/messages` still work but are a pre-MCP-spec custom transport, not real JSON-RPC MCP — Claude Code cannot connect to them. They exist only for whatever already depends on them; use the transports above for anything new.
 
 ## HTTP API (for your own apps)
 
@@ -129,7 +133,7 @@ Starts the app, Redis (token store), and Neo4j (memory graph) together.
 pytest tests/ -v
 ```
 
-28 tests, no live services required (Redis and Neo4j are mocked in tests).
+42 tests, no live services required (Redis and Neo4j are mocked in tests).
 
 ## Add a new tool
 
@@ -158,7 +162,7 @@ from app.tools.my_tool import MyTool
 registry.register(MyTool())
 ```
 
-That's it — the tool is immediately available on both the SSE endpoint (Claude Desktop/Code) and the HTTP API.
+That's it — the tool is immediately available on the stdio transport, the `/mcp` Streamable HTTP transport, and the `/api/v1` HTTP API.
 
 ## Stack
 
@@ -197,3 +201,9 @@ docker push YOUR_ECR_URI
 | `JWT_ALGORITHM` | JWT algorithm (default: `HS256`) |
 | `ACCESS_TOKEN_EXPIRE_MINUTES` | Access token TTL (default: `30`) |
 | `REFRESH_TOKEN_EXPIRE_DAYS` | Refresh token TTL (default: `7`) |
+
+## Security notes
+
+- **Change the default login before using this anywhere but a local demo.** `app/main.py` seeds a default `admin` / `changeme` user on startup — replace `register_user("admin", "changeme")` with your own credential setup (or wire it to a real user store) before deploying.
+- **Never commit `.env`.** It holds `ANTHROPIC_API_KEY`, Neo4j credentials, and `JWT_SECRET`. `.gitignore` already excludes it; don't override that.
+- **What the JWT protects:** `/api/v1/*` (the REST tool API) and the `/mcp` Streamable HTTP transport both require a valid Bearer token, checked by the same `decode_token()`. The stdio transport (`python -m app.mcp.stdio_server`) has no auth of its own — it's a local subprocess, not a network listener, so the trust boundary is "who can launch this process on your machine," the same as any other local MCP server.

@@ -22,7 +22,7 @@ class QueryState(TypedDict):
     answer: str
 
 
-def chunk_node(state: IngestionState) -> dict:
+async def chunk_node(state: IngestionState) -> dict:
     splitter = RecursiveCharacterTextSplitter(
         chunk_size=500,
         chunk_overlap=50,
@@ -33,7 +33,7 @@ def chunk_node(state: IngestionState) -> dict:
     return {"chunks": chunks}
 
 
-def retrieve_node(state: QueryState, store: BaseStore) -> dict:
+async def retrieve_node(state: QueryState, store: BaseStore) -> dict:
     if rag_store.is_empty() or rag_store._bm25_retriever is None:
         return {"retrieved_chunks": []}
     bm25_hits = rag_store._bm25_retriever.invoke(state["query"])
@@ -45,7 +45,7 @@ def retrieve_node(state: QueryState, store: BaseStore) -> dict:
     return {"retrieved_chunks": retrieved[:5]}
 
 
-def generate_node(state: QueryState) -> dict:
+async def generate_node(state: QueryState) -> dict:
     if not state["retrieved_chunks"]:
         return {"answer": "No documents available. Please ingest documents first."}
     context = "\n\n---\n\n".join(
@@ -61,7 +61,7 @@ def generate_node(state: QueryState) -> dict:
         )),
         HumanMessage(content=f"Context:\n{context}\n\nQuestion: {state['query']}"),
     ]
-    response = llm.invoke(messages)
+    response = await llm.ainvoke(messages)
     content = response.content
     if isinstance(content, list):
         answer = " ".join(b["text"] for b in content if isinstance(b, dict) and b.get("type") == "text")

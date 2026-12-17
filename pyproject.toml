@@ -2,6 +2,9 @@
 requires = ["setuptools>=42"]
 build-backend = "setuptools.build_meta"
 
+[tool.setuptools.packages.find]
+include = ["app*"]
+
 [project]
 name = "anthropic-mcp-hub"
 version = "0.1.0"
@@ -11,7 +14,7 @@ dependencies = [
     "uvicorn[standard]>=0.30.0",
     "pydantic>=2.0.0",
     "pydantic-settings>=2.0.0",
-    "mcp>=1.0.0",
+    "mcp==1.27.1",  # pinned: python-sdk main/PyPI 2.x is an incompatible rewrite (MCPServer/Client API); this code targets the tested 1.x Server/FastMCP/stdio_server/StreamableHTTPSessionManager API
     "langchain>=0.3.0",
     "langchain-core>=0.3.0",
     "langchain-community>=0.3.0",

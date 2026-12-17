@@ -18,13 +18,23 @@ class Neo4jMemoryTool(BaseTool):
     description = "Store or retrieve long-term memory in Neo4j knowledge graph, scoped per user."
     input_schema = Neo4jMemoryInput
 
-    async def run(self, input: dict[str, Any]) -> dict[str, Any]:
-        try:
-            graph = Neo4jGraph(
+    def __init__(self) -> None:
+        self._graph: Neo4jGraph | None = None
+
+    def _get_graph(self) -> Neo4jGraph:
+        if self._graph is None:
+            # Only assign on success: a failed connection must not be cached,
+            # so the next call retries instead of staying degraded forever.
+            self._graph = Neo4jGraph(
                 url=settings.neo4j_uri,
                 username=settings.neo4j_username,
                 password=settings.neo4j_password,
             )
+        return self._graph
+
+    async def run(self, input: dict[str, Any]) -> dict[str, Any]:
+        try:
+            graph = self._get_graph()
             if input["action"] == "store":
                 graph.query(
                     "MERGE (u:User {id: $user_id}) "

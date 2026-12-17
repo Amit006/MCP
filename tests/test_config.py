@@ -17,3 +17,12 @@ def test_settings_loads_from_env():
         assert s.anthropic_api_key == "test-key"
         assert s.jwt_algorithm == "HS256"
         assert s.access_token_expire_minutes == 30
+
+
+def test_env_file_path_is_absolute():
+    # A stdio subprocess can be launched from any working directory (Claude
+    # Code's `claude mcp add` has no --cwd flag), so Settings must not depend
+    # on the current process's cwd to find .env.
+    import app.core.config as m
+    from pathlib import Path
+    assert Path(m.Settings.model_config["env_file"]).is_absolute()

@@ -41,3 +41,18 @@ async def test_neo4j_unreachable_returns_degraded():
         tool = Neo4jMemoryTool()
         result = await tool.run({"action": "store", "content": "x", "user_id": "u1"})
         assert "error" in result
+
+
+@pytest.mark.asyncio
+async def test_neo4j_graph_is_created_lazily_and_cached():
+    from app.tools.neo4j_memory import Neo4jMemoryTool
+    with patch("app.tools.neo4j_memory.Neo4jGraph") as MockGraph:
+        mock_graph = MagicMock()
+        MockGraph.return_value = mock_graph
+        tool = Neo4jMemoryTool()
+        assert MockGraph.call_count == 0  # not created at construction time
+
+        await tool.run({"action": "store", "content": "a", "user_id": "u1"})
+        await tool.run({"action": "store", "content": "b", "user_id": "u1"})
+
+        assert MockGraph.call_count == 1  # created once, reused on the second call

@@ -1,9 +1,16 @@
 .env
+server.log
+server.err
 __pycache__/
 *.py[cod]
 .venv/
 venv/
+__pypackages__/
+site-packages/
+node_modules/
 *.egg-info/
+*.egg
+*.whl
 dist/
 .pytest_cache/
 .mypy_cache/

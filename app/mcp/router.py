@@ -1,3 +1,11 @@
+"""DEPRECATED: this is a pre-MCP-spec custom transport (a single
+"tools/list" SSE event, then plain POST /messages with {"tool", "input"}).
+It is NOT the real Model Context Protocol wire format — Claude Code/Desktop
+cannot connect to it. Kept only for backward compatibility with whatever
+already calls it; new integrations should use the stdio transport
+(app/mcp/stdio_server.py) or the Streamable HTTP mount at /mcp
+(app/main.py), both of which speak real JSON-RPC 2.0 MCP.
+"""
 import json
 import asyncio
 from typing import AsyncIterator

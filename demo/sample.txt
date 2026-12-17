@@ -1,0 +1,12 @@
+FICTIONAL STORE POLICY — "Nimbus Goods" (this document is made up for a demo; it is not a real company's policy)
+
+1. Standard orders ship within 2 business days of purchase.
+2. Refunds are processed within 5 to 7 business days of us receiving the returned item.
+3. Refunds are issued to the original payment method only.
+4. Gift cards are non-refundable and cannot be redeemed for cash, but unused balances never expire.
+5. Returns must be initiated within 30 days of delivery.
+6. Items marked "final sale" cannot be returned or exchanged.
+7. Shipping costs on returns are the customer's responsibility unless the item arrived damaged.
+8. Exchanges for a different size or color follow the same 30-day window as refunds.
+9. Order status and tracking are available at nimbus-goods.example/track (fictional domain).
+10. Support can be reached at support@nimbus-goods.example (fictional address) during business hours.
