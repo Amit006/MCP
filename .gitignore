@@ -8,6 +8,12 @@ venv/
 __pypackages__/
 site-packages/
 node_modules/
+sample-serverless-mcp-servers/
+.superpowers/
+.qodo/
+.pytest_cache/
+claude/
+.claude/
 *.egg-info/
 *.egg
 *.whl
