@@ -27,7 +27,14 @@ curl http://localhost:8000/
 
 ## Shot 3 — ask Claude Code to use the tools end-to-end
 
-```bash
-claude -p "Use the anthropic-mcp-hub tools. First list them, then ingest demo/sample.txt with rag_ingest, then answer 'How long does a refund take?' with rag_query and show the sources."
+```powershell
+# Run once on the Linux Ollama host.
+ollama pull qwen3.5:4b
+
+# On Windows, keep this SSH tunnel open while recording. Ollama stays bound to localhost on Linux.
+ssh -N -L 11434:127.0.0.1:11434 <linux-user>@<linux-host>
+
+# Run from this repository root in another PowerShell window.
+claude.cmd -p "First list the available anthropic-mcp-hub tools. Then read demo/sample.txt, ingest its contents with rag_ingest using demo/sample.txt as the source, answer 'How long does a refund take?' with rag_query showing the source, and use llm_inference to confirm the local model is available." --allowedTools "Read,mcp__anthropic-mcp-hub__rag_ingest,mcp__anthropic-mcp-hub__rag_query,mcp__anthropic-mcp-hub__llm_inference"
 ```
-**What you should see:** Claude Code lists the 5 tools, calls `rag_ingest` with the contents of `demo/sample.txt`, then calls `rag_query` and answers "5 to 7 business days" (from policy line 2), citing `demo/sample.txt` as the source.
+**What you should see:** Claude Code lists the 6 tools, calls `rag_ingest` with the contents of `demo/sample.txt`, then calls `rag_query` and answers "5 to 7 business days" (from policy line 2), citing `demo/sample.txt` as the source. It then uses `llm_inference` to generate a direct response from the configured model.

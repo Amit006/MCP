@@ -12,6 +12,7 @@ from app.auth.oauth2 import router as auth_router, register_user, decode_token
 
 from app.tools.rag_query import RagQueryTool
 from app.tools.rag_ingest import RagIngestTool
+from app.tools.llm_inference import LLMInferenceTool
 from app.tools.neo4j_memory import Neo4jMemoryTool
 from app.tools.auth_tool import AuthTool
 from app.tools.word_count import WordCountTool
@@ -19,6 +20,7 @@ from app.tools.word_count import WordCountTool
 registry = ToolRegistry()
 registry.register(RagQueryTool())
 registry.register(RagIngestTool())
+registry.register(LLMInferenceTool())
 registry.register(Neo4jMemoryTool())
 registry.register(AuthTool())
 registry.register(WordCountTool())

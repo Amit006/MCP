@@ -27,6 +27,7 @@ Claude Desktop / Claude Code          Your own apps
 |---|---|
 | `rag_query` | Ask a question — answers from your document store with citations |
 | `rag_ingest` | Add a document into the RAG index (FAISS + BM25 hybrid) |
+| `llm_inference` | Send a prompt directly to the configured chat model |
 | `neo4j_memory` | Store or retrieve long-term memory in a Neo4j knowledge graph |
 | `auth_tool` | Issue or validate JWT access tokens |
 | `word_count` | Counts the words in a block of text (demo tool — see DEMO.md) |
@@ -36,6 +37,12 @@ Claude Desktop / Claude Code          Your own apps
 **1. Install dependencies**
 
 ```bash
+pip install -r requirements.txt
+```
+
+For development and tests, install the project with its development dependencies:
+
+```bash
 pip install -e ".[dev]"
 ```
 
@@ -43,8 +50,34 @@ pip install -e ".[dev]"
 
 ```bash
 cp .env.example .env
-# Edit .env — set your ANTHROPIC_API_KEY at minimum
 ```
+
+On the Linux Ollama host, download the default local model:
+
+```bash
+ollama pull qwen3.5:4b
+```
+
+If this app runs on Windows and Ollama runs on Linux, keep Ollama bound to
+localhost on Linux and open an SSH tunnel from Windows PowerShell:
+
+```powershell
+ssh -N -L 11434:127.0.0.1:11434 <linux-user>@<linux-host>
+```
+
+Leave that terminal open while using the app. The default
+`OLLAMA_BASE_URL=http://localhost:11434` will then use the tunnel. Avoid
+exposing Ollama's unauthenticated API directly to an untrusted network.
+
+The stdio server preloads its local embedding model and FAISS native backend
+before accepting requests. The first server start may take longer (and may
+download the embedding model); later `rag_ingest` calls avoid that cold-start
+delay.
+
+For Anthropic instead, set `LLM_PROVIDER=anthropic` and add a valid
+`ANTHROPIC_API_KEY` to `.env`. Set `LLM_PROVIDER=ollama` to switch back.
+Set `OLLAMA_MODEL=qwen3.5:4b` when using the Ubuntu model, and restart the MCP
+server after changing provider or model settings.
 
 **3. Run**
 
@@ -67,6 +100,12 @@ claude mcp list   # should show anthropic-mcp-hub as connected
 ```
 
 Replace `/absolute/path/to/anthropic-mcp-hub` with this repo's absolute path, and `python` with your interpreter's path if it's not on `PATH` (e.g. a venv's `python.exe`).
+
+In Windows PowerShell, use `claude.cmd` so the PowerShell shim does not parse `-m` as a Claude CLI option:
+
+```powershell
+claude.cmd mcp add anthropic-mcp-hub -e "PYTHONPATH=C:\path\to\anthropic-mcp-hub" -- "C:\path\to\anthropic-mcp-hub\.venv\Scripts\python.exe" -m app.mcp.stdio_server
+```
 
 **Alternative: Streamable HTTP (JWT-protected, if you want the server running as a long-lived process)**
 
@@ -120,7 +159,10 @@ curl http://localhost:8000/api/v1/tools -H "Authorization: Bearer $TOKEN"
 
 ```bash
 cp .env.example .env
-# Set ANTHROPIC_API_KEY in .env
+# Pull the local model on the Linux host before starting the app:
+ollama pull qwen3.5:4b
+# When the app runs inside Docker, set OLLAMA_BASE_URL to a URL reachable
+# from that container (for example, http://host.docker.internal:11434).
 
 docker compose up --build
 ```
@@ -133,7 +175,7 @@ Starts the app, Redis (token store), and Neo4j (memory graph) together.
 pytest tests/ -v
 ```
 
-42 tests, no live services required (Redis and Neo4j are mocked in tests).
+54 tests, no live services required (Redis and Neo4j are mocked in tests).
 
 ## Add a new tool
 
@@ -168,7 +210,7 @@ That's it — the tool is immediately available on the stdio transport, the `/mc
 
 - **FastAPI** — HTTP server and SSE transport
 - **LangGraph** — RAG ingest and query pipelines
-- **LangChain + Anthropic** — Claude as the generation LLM
+- **LangChain + Ollama / Anthropic** — local generation by default, with an API provider option
 - **FAISS + BM25** — Hybrid dense + sparse retrieval (Reciprocal Rank Fusion)
 - **Neo4j** — Long-term memory knowledge graph
 - **Redis** — Refresh token store and session revocation
@@ -192,7 +234,10 @@ docker push YOUR_ECR_URI
 
 | Variable | Description |
 |---|---|
-| `ANTHROPIC_API_KEY` | Your Anthropic API key |
+| `LLM_PROVIDER` | `ollama` (default) or `anthropic` |
+| `OLLAMA_BASE_URL` | Ollama server URL (default: `http://localhost:11434`) |
+| `OLLAMA_MODEL` | Local Ollama model (default: `qwen3.5:4b`) |
+| `ANTHROPIC_API_KEY` | Required only when `LLM_PROVIDER=anthropic` |
 | `NEO4J_URI` | Neo4j Bolt URI (e.g. `bolt://localhost:7687`) |
 | `NEO4J_USERNAME` | Neo4j username |
 | `NEO4J_PASSWORD` | Neo4j password |
@@ -205,5 +250,5 @@ docker push YOUR_ECR_URI
 ## Security notes
 
 - **Change the default login before using this anywhere but a local demo.** `app/main.py` seeds a default `admin` / `changeme` user on startup — replace `register_user("admin", "changeme")` with your own credential setup (or wire it to a real user store) before deploying.
-- **Never commit `.env`.** It holds `ANTHROPIC_API_KEY`, Neo4j credentials, and `JWT_SECRET`. `.gitignore` already excludes it; don't override that.
+- **Never commit `.env`.** It may hold `ANTHROPIC_API_KEY`, Neo4j credentials, and `JWT_SECRET`. `.gitignore` already excludes it; don't override that.
 - **What the JWT protects:** `/api/v1/*` (the REST tool API) and the `/mcp` Streamable HTTP transport both require a valid Bearer token, checked by the same `decode_token()`. The stdio transport (`python -m app.mcp.stdio_server`) has no auth of its own — it's a local subprocess, not a network listener, so the trust boundary is "who can launch this process on your machine," the same as any other local MCP server.
