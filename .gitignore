@@ -1,6 +1,8 @@
 .env
+.env.feat-real-mcp-server
 server.log
 server.err
+.worktrees/
 __pycache__/
 *.py[cod]
 .venv/
