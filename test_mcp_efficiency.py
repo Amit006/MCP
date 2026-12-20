@@ -17,7 +17,7 @@ headers = {
     'Authorization': f'Bearer {token}',
     'Accept': 'application/json, text/event-stream'
 }
-print(f'✓ Authenticated\n')
+print('[OK] Authenticated\n')
 
 ports = [8000]  # Only test port 8000 (port 8001 not running)
 print('=== Testing MCP Server Efficiency ===')
@@ -40,4 +40,4 @@ for i in range(5):
 # Port 8001 not running, skip that test
 
 print('\n=== Performance Summary ===')
-print(f'Port 8000: ✓ Operational')
+print(f'Port 8000: [OK] Operational')
