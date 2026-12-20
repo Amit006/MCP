@@ -1,3 +1,4 @@
+import time
 from collections.abc import Mapping
 from typing import Any, cast
 
@@ -5,6 +6,7 @@ from langchain_core.messages import HumanMessage, SystemMessage
 from pydantic import BaseModel, Field
 
 from app.core.anthropic_client import llm
+from app.core.config import settings
 from app.tools.base import BaseTool
 
 
@@ -54,5 +56,23 @@ class LLMInferenceTool(BaseTool):
             messages.append(SystemMessage(content=request.system_prompt))
         messages.append(HumanMessage(content=request.prompt))
 
+        start_time = time.time()
         response = await llm.ainvoke(messages)
-        return {"response": _extract_text(response.content)}
+        elapsed_ms = (time.time() - start_time) * 1000
+
+        text = _extract_text(response.content)
+
+        result = {
+            "response": text,
+            "model": settings.ollama_model if settings.llm_provider == "ollama" else "claude-haiku-5-5",
+            "time_ms": elapsed_ms,
+        }
+
+        if hasattr(response, 'response_metadata') and response.response_metadata:
+            metadata = response.response_metadata
+            if 'usage' in metadata:
+                usage = metadata['usage']
+                if 'output_tokens' in usage:
+                    result['tokens_generated'] = usage['output_tokens']
+
+        return result
