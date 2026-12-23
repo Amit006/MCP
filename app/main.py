@@ -1,3 +1,6 @@
+# cspell:ignore Streamable
+
+import os
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, HTTPException
@@ -16,6 +19,7 @@ from app.tools.llm_inference import LLMInferenceTool
 from app.tools.neo4j_memory import Neo4jMemoryTool
 from app.tools.auth_tool import AuthTool
 from app.tools.word_count import WordCountTool
+from app.tools.filesystem import register_file_tools
 
 registry = ToolRegistry()
 registry.register(RagQueryTool())
@@ -24,6 +28,12 @@ registry.register(LLMInferenceTool())
 registry.register(Neo4jMemoryTool())
 registry.register(AuthTool())
 registry.register(WordCountTool())
+
+# File tools are opt-in: they are registered only when MCP_FS_ROOT names the one
+# folder they may touch. Without it, the server does not expose them at all.
+if os.environ.get("MCP_FS_ROOT"):
+    for _fs_tool in register_file_tools():
+        registry.register(_fs_tool)
 
 mcp_server = build_mcp_server(registry)
 _mcp_session_manager = StreamableHTTPSessionManager(app=mcp_server)
