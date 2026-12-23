@@ -8,6 +8,7 @@ auth_resp = httpx.post(
     'http://127.0.0.1:8000/auth/token',
     data={'username': 'admin', 'password': 'changeme'}
 )
+
 if auth_resp.status_code != 200:
     print(f'Authentication failed: {auth_resp.text}')
     exit(1)
@@ -23,6 +24,7 @@ ports = [8000]  # Only test port 8000 (port 8001 not running)
 print('=== Testing MCP Server Efficiency ===')
 print('\n--- Port 8000 (using /messages endpoint) ---')
 base_url = f'http://127.0.0.1:{ports[0]}/messages'
+
 for i in range(5):
     body = {'tool': 'word_count', 'input': {'text': f'test request number {i+1}'}}
     start = time.time()
