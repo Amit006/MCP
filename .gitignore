@@ -31,3 +31,6 @@ cdk.out/
 # Logs and editor settings
 *.log
 .vscode/
+
+# Graphify output
+graphify-out/
