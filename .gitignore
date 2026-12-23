@@ -27,3 +27,7 @@ cdk.out/
 *.tfstate
 *.tfvars
 .terraform/
+
+# Logs and editor settings
+*.log
+.vscode/
