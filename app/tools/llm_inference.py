@@ -62,17 +62,19 @@ class LLMInferenceTool(BaseTool):
 
         text = _extract_text(response.content)
 
-        result = {
+        result: dict[str, Any] = {
             "response": text,
             "model": settings.ollama_model if settings.llm_provider == "ollama" else "claude-haiku-5-5",
-            "time_ms": elapsed_ms,
+            "time_ms": round(elapsed_ms, 1),
         }
 
-        if hasattr(response, 'response_metadata') and response.response_metadata:
-            metadata = response.response_metadata
-            if 'usage' in metadata:
-                usage = metadata['usage']
-                if 'output_tokens' in usage:
-                    result['tokens_generated'] = usage['output_tokens']
+        usage = getattr(response, "usage_metadata", None)
+        if usage:
+            result["tokens_generated"] = usage.get("output_tokens", 0)
+
+        meta = response.response_metadata or {}
+        if "load_duration" in meta:
+            result["load_ms"] = round(meta["load_duration"] / 1e6, 1)
+            result["generate_ms"] = round(meta.get("eval_duration", 0) / 1e6, 1)
 
         return result

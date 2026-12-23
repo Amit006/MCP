@@ -12,6 +12,7 @@ def create_chat_model(config: Settings | None = None) -> BaseChatModel:
         return ChatOllama(
             model=config.ollama_model,
             base_url=config.ollama_base_url,
+            reasoning=config.ollama_reasoning,
         )
 
     if not config.anthropic_api_key:

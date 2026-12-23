@@ -21,6 +21,7 @@ class Settings(BaseSettings):
     llm_provider: Literal["ollama", "anthropic"] = "ollama"
     ollama_base_url: str = "http://localhost:11434"
     ollama_model: str = "qwen3.5:4b"
+    ollama_reasoning: bool = False
 
 
 settings = Settings()
