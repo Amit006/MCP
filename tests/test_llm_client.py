@@ -45,6 +45,7 @@ def test_ollama_provider_uses_configured_local_model():
     constructor.assert_called_once_with(
         model="qwen3.5:4b",
         base_url="http://localhost:11434",
+        reasoning=False,
     )
     assert model is constructor.return_value
 

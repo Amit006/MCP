@@ -20,7 +20,6 @@ claude/
 *.egg
 *.whl
 dist/
-.pytest_cache/
 .mypy_cache/
 cdk.out/
 .aws-sam/

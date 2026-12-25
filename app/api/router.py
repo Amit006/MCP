@@ -2,6 +2,7 @@ from typing import Any
 from fastapi import APIRouter, Depends, HTTPException, Request
 from app.mcp.registry import ToolRegistry, ToolNotFoundError
 from app.core.dependencies import get_current_user
+from app.tools.base import UpstreamError
 
 
 def create_api_router(registry: ToolRegistry) -> APIRouter:
@@ -24,5 +25,7 @@ def create_api_router(registry: ToolRegistry) -> APIRouter:
             return {"tool": tool_name, "result": result}
         except ToolNotFoundError:
             raise HTTPException(status_code=404, detail=f"Tool '{tool_name}' not found")
+        except UpstreamError as e:
+            raise HTTPException(status_code=502, detail=str(e))
 
     return router

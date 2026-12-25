@@ -11,7 +11,7 @@ from app.tools.llm_inference import LLMInferenceTool
 @pytest.mark.asyncio
 async def test_llm_inference_sends_system_and_user_messages():
     model = AsyncMock()
-    model.ainvoke.return_value = SimpleNamespace(content="Qwen is ready.")
+    model.ainvoke.return_value = SimpleNamespace(content="Qwen is ready.", response_metadata={})
 
     with patch("app.tools.llm_inference.llm", model):
         result = await LLMInferenceTool().run({
@@ -24,7 +24,7 @@ async def test_llm_inference_sends_system_and_user_messages():
     assert messages[0].content == "Answer briefly."
     assert isinstance(messages[1], HumanMessage)
     assert messages[1].content == "Is the local model ready?"
-    assert result == {"response": "Qwen is ready."}
+    assert result["response"] == "Qwen is ready."
 
 
 @pytest.mark.asyncio
@@ -34,7 +34,7 @@ async def test_llm_inference_extracts_text_from_content_blocks():
         {"type": "text", "text": "First sentence."},
         {"type": "image", "url": "ignored"},
         {"type": "text", "text": "Second sentence."},
-    ])
+    ], response_metadata={})
 
     with patch("app.tools.llm_inference.llm", model):
         result = await LLMInferenceTool().run({"prompt": "Summarize this."})
@@ -42,7 +42,7 @@ async def test_llm_inference_extracts_text_from_content_blocks():
     messages = model.ainvoke.await_args.args[0]
     assert len(messages) == 1
     assert isinstance(messages[0], HumanMessage)
-    assert result == {"response": "First sentence.\nSecond sentence."}
+    assert result["response"] == "First sentence.\nSecond sentence."
 
 
 @pytest.mark.asyncio

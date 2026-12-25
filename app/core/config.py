@@ -22,6 +22,10 @@ class Settings(BaseSettings):
     ollama_base_url: str = "http://localhost:11434"
     ollama_model: str = "qwen3.5:4b"
     ollama_reasoning: bool = False
+    semantic_cache_enabled: bool = True
+    semantic_cache_threshold: float = 0.92
+    semantic_cache_max_entries: int = 500
+    semantic_cache_ttl_seconds: float = 86400
 
 
 settings = Settings()

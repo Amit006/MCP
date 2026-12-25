@@ -155,6 +155,18 @@ curl -X POST http://localhost:8000/api/v1/tools/neo4j_memory \
 curl http://localhost:8000/api/v1/tools -H "Authorization: Bearer $TOKEN"
 ```
 
+## Free web lookup tools (optional)
+
+Six LangChain tools that need no API key: `wikipedia`, `wikidata`, `arxiv`, `pubmed`, `stack_exchange` (Stack Overflow) and `duckduckgo_search`. They are off by default because they send queries to outside sites.
+
+```powershell
+pip install -e ".[web]"
+$env:MCP_WEB_TOOLS = "true"   # set in the shell, not in .env
+uvicorn app.main:app --port 8000
+```
+
+Each takes `{"query": "..."}` (up to 300 characters) and returns `{"source": ..., "result": ...}`. If a site fails, throttles you or takes over 30 seconds, you get an error with the reason (HTTP 502 on `/api/v1`). Wikipedia throttles after a few quick lookups.
+
 ## Run with Docker
 
 ```bash
