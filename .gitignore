@@ -33,3 +33,13 @@ cdk.out/
 
 # Graphify output
 graphify-out/
+
+# Local environment files, keys and test secrets
+.env.*
+!.env.example
+private.txt
+*.err
+
+# Coverage output
+.coverage
+htmlcov/
