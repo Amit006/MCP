@@ -8,6 +8,7 @@ import anyio
 from mcp.server.stdio import stdio_server
 from app.mcp.server import build_mcp_server
 from app.main import registry
+from app.rag.store import rag_store
 
 
 async def _main() -> None:
@@ -17,6 +18,7 @@ async def _main() -> None:
 
 
 def main() -> None:
+    rag_store.warm_up()
     anyio.run(_main)
 
 

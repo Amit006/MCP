@@ -1,6 +1,7 @@
 import hashlib
 from typing import Any
 from pydantic import BaseModel, Field
+from app.core.semantic_cache import semantic_cache
 from app.tools.base import BaseTool
 from app.rag.pipeline import ingest_graph
 from app.rag.store import rag_store
@@ -24,8 +25,13 @@ class RagIngestTool(BaseTool):
                 "chunks": [],
             })
             chunks = result["chunks"]
-            rag_store.add_documents(chunks)
-            doc_id = hashlib.md5(input["text"][:100].encode()).hexdigest()[:12]
-            return {"doc_id": doc_id, "chunks": len(chunks)}
+            # The same source means a new version of the same document.
+            source = input.get("metadata", {}).get("source")
+            doc_id = str(source) if source else hashlib.md5(input["text"].encode()).hexdigest()[:12]
+            for chunk in chunks:
+                chunk.metadata["doc_id"] = doc_id
+            rag_store.replace_document(doc_id, chunks)
+            invalidated = semantic_cache.invalidate_by_doc(doc_id)
+            return {"doc_id": doc_id, "chunks": len(chunks), "invalidated": invalidated}
         except Exception as e:
             return {"error": str(e)}

@@ -3,6 +3,10 @@ from typing import Any
 from pydantic import BaseModel
 
 
+class UpstreamError(RuntimeError):
+    """An outside service the tool depends on failed; the message is safe to show."""
+
+
 class BaseTool(ABC):
     name: str
     description: str

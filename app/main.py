@@ -1,3 +1,6 @@
+# cspell:ignore Streamable
+
+import os
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, HTTPException
@@ -8,20 +11,36 @@ from app.mcp.registry import ToolRegistry
 from app.mcp.router import create_mcp_router
 from app.mcp.server import build_mcp_server
 from app.api.router import create_api_router
-from app.auth.oauth2 import router as auth_router, register_user, decode_token
+from app.auth.oauth2 import router as auth_router, register_user
+from app.core.dependencies import get_current_user
 
 from app.tools.rag_query import RagQueryTool
 from app.tools.rag_ingest import RagIngestTool
+from app.tools.llm_inference import LLMInferenceTool
 from app.tools.neo4j_memory import Neo4jMemoryTool
 from app.tools.auth_tool import AuthTool
 from app.tools.word_count import WordCountTool
+from app.tools.filesystem import register_file_tools
+from app.tools.web_tools import register_web_tools
 
 registry = ToolRegistry()
 registry.register(RagQueryTool())
 registry.register(RagIngestTool())
+registry.register(LLMInferenceTool())
 registry.register(Neo4jMemoryTool())
 registry.register(AuthTool())
 registry.register(WordCountTool())
+
+# File tools are opt-in: they are registered only when MCP_FS_ROOT names the one
+# folder they may touch. Without it, the server does not expose them at all.
+if os.environ.get("MCP_FS_ROOT"):
+    for _fs_tool in register_file_tools():
+        registry.register(_fs_tool)
+
+# Web lookup tools are opt-in too: they send queries to outside sites.
+if os.environ.get("MCP_WEB_TOOLS", "").lower() in ("1", "true", "yes"):
+    for _web_tool in register_web_tools():
+        registry.register(_web_tool)
 
 mcp_server = build_mcp_server(registry)
 _mcp_session_manager = StreamableHTTPSessionManager(app=mcp_server)
@@ -32,9 +51,10 @@ async def _mcp_http_app(scope, receive, send) -> None:
 
     StreamableHTTPSessionManager is a raw ASGI app, not a FastAPI route
     function, so FastAPI's Depends(get_current_user) can't be attached to
-    it directly. This calls the exact same decode_token() that
-    get_current_user uses, so the check is identical in substance even
-    though it isn't wired through Depends().
+    it directly. Calling it by hand here keeps the check identical.
+
+    The user is passed on in the ASGI scope because tools run in the MCP
+    session's own task, which does not see context set by this request.
     """
     if scope["type"] == "http":
         headers = dict(scope["headers"])
@@ -43,10 +63,11 @@ async def _mcp_http_app(scope, receive, send) -> None:
             await JSONResponse({"detail": "Not authenticated"}, status_code=401)(scope, receive, send)
             return
         try:
-            decode_token(auth_header.removeprefix("Bearer "))
+            user = await get_current_user(auth_header.removeprefix("Bearer "))
         except HTTPException as e:
             await JSONResponse({"detail": e.detail}, status_code=e.status_code)(scope, receive, send)
             return
+        scope["hub_user"] = user["sub"]
     await _mcp_session_manager.handle_request(scope, receive, send)
 
 

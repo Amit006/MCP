@@ -1,6 +1,8 @@
 .env
+.env.feat-real-mcp-server
 server.log
 server.err
+.worktrees/
 __pycache__/
 *.py[cod]
 .venv/
@@ -18,10 +20,26 @@ claude/
 *.egg
 *.whl
 dist/
-.pytest_cache/
 .mypy_cache/
 cdk.out/
 .aws-sam/
 *.tfstate
 *.tfvars
 .terraform/
+
+# Logs and editor settings
+*.log
+.vscode/
+
+# Graphify output
+graphify-out/
+
+# Local environment files, keys and test secrets
+.env.*
+!.env.example
+private.txt
+*.err
+
+# Coverage output
+.coverage
+htmlcov/

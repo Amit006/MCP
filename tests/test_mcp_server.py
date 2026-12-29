@@ -1,10 +1,55 @@
 import json
+import subprocess
+import sys
+from collections.abc import Awaitable, Callable
+from pathlib import Path
 import pytest
 from mcp.shared.memory import create_connected_server_and_client_session
 from pydantic import BaseModel
 from app.tools.base import BaseTool
 from app.mcp.registry import ToolRegistry
 from app.mcp.server import build_mcp_server
+
+
+def test_importing_stdio_server_does_not_load_embedding_model():
+    probe = """
+import sys
+import types
+from unittest.mock import Mock
+
+embeddings = Mock()
+fake_module = types.ModuleType("langchain_huggingface")
+fake_module.HuggingFaceEmbeddings = embeddings
+sys.modules["langchain_huggingface"] = fake_module
+
+import app.mcp.stdio_server
+embeddings.assert_not_called()
+"""
+    result = subprocess.run(
+        [sys.executable, "-c", probe],
+        cwd=Path(__file__).resolve().parents[1],
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
+    assert result.returncode == 0, result.stderr
+
+
+def test_stdio_server_warms_rag_dependencies_before_starting(monkeypatch: pytest.MonkeyPatch) -> None:
+    from app.mcp import stdio_server
+
+    calls: list[str] = []
+    monkeypatch.setattr(stdio_server.rag_store, "warm_up", lambda: calls.append("warm_up"))
+
+    def fake_run(async_fn: Callable[..., Awaitable[None]]) -> None:
+        calls.append("run")
+        assert async_fn.__name__ == "_main"
+
+    monkeypatch.setattr(stdio_server.anyio, "run", fake_run)
+
+    stdio_server.main()
+
+    assert calls == ["warm_up", "run"]
 
 
 class PingInput(BaseModel):
@@ -56,12 +101,12 @@ from app.main import registry as app_registry
 
 
 @pytest.mark.asyncio
-async def test_real_registry_lists_all_five_tools():
+async def test_real_registry_lists_all_six_tools():
     server = build_mcp_server(app_registry)
     async with create_connected_server_and_client_session(server) as client:
         result = await client.list_tools()
         assert {t.name for t in result.tools} == {
-            "rag_query", "rag_ingest", "neo4j_memory", "auth_tool", "word_count",
+            "rag_query", "rag_ingest", "llm_inference", "neo4j_memory", "auth_tool", "word_count",
         }
 
 
