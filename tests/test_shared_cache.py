@@ -91,3 +91,25 @@ async def test_long_prompts_do_not_read_the_shared_pool():
 async def test_shared_is_false_when_the_cache_is_off():
     semantic_cache.enabled = False
     assert (await ask("alice", share=True))["shared"] is False
+
+
+@pytest.mark.asyncio
+async def test_refresh_replaces_the_callers_cached_answer():
+    await ask("alice")
+    await ask("alice", use_cache=False)
+    again = await ask("alice")
+    assert (again["response"], again["cache_hit"]) == ("answer 2", True)
+
+
+@pytest.mark.asyncio
+async def test_shared_refresh_replaces_the_shared_answer():
+    await ask("alice", share=True)
+    await ask("alice", share=True, use_cache=False)
+    assert (await ask("bob"))["response"] == "answer 2"
+
+
+@pytest.mark.asyncio
+async def test_private_refresh_leaves_the_shared_answer_alone():
+    await ask("alice", share=True)
+    await ask("alice", use_cache=False)
+    assert (await ask("bob"))["response"] == "answer 1"

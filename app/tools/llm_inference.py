@@ -25,7 +25,7 @@ class LLMInferenceInput(BaseModel):
     )
     use_cache: bool = Field(
         default=True,
-        description="Set false to skip the semantic cache lookup and always call the model (the answer is still stored)",
+        description="Set false to skip the semantic cache lookup and always call the model (the new answer replaces the cached one)",
     )
     share: bool = Field(
         default=False,

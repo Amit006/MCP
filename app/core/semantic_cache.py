@@ -27,6 +27,7 @@ class _Entry:
     namespace: str
     value: dict[str, Any]
     created: float
+    doc_ids: tuple[str, ...] = ()
 
 
 def _default_embed(text: str) -> list[float]:
@@ -60,6 +61,7 @@ class SemanticCache:
         self._clock = clock
         self._entries: OrderedDict[int, _Entry] = OrderedDict()
         self._next_id = 0
+        self._by_doc: dict[str, set[int]] = {}  # doc id -> entries built from it
 
     # Settings are read lazily so tests/env changes apply without re-importing.
     @property
@@ -87,6 +89,21 @@ class SemanticCache:
 
     def clear(self) -> None:
         self._entries.clear()
+        self._by_doc.clear()
+
+    def _remove(self, key: int) -> None:
+        for doc_id in self._entries.pop(key).doc_ids:
+            keys = self._by_doc.get(doc_id, set())
+            keys.discard(key)
+            if not keys:
+                self._by_doc.pop(doc_id, None)
+
+    def invalidate_by_doc(self, doc_id: str) -> int:
+        """Drop every answer built from this document; return how many."""
+        keys = list(self._by_doc.get(doc_id, ()))
+        for key in keys:
+            self._remove(key)
+        return len(keys)
 
     def _vector(self, text: str) -> np.ndarray | None:
         try:
@@ -100,7 +117,7 @@ class SemanticCache:
     def _expire(self) -> None:
         cutoff = self._clock() - self.ttl
         for key in [k for k, e in self._entries.items() if e.created < cutoff]:
-            del self._entries[key]
+            self._remove(key)
 
     def lookup(self, prompt: str, namespace: str = "") -> CacheHit | None:
         if not self.enabled:
@@ -120,17 +137,33 @@ class SemanticCache:
         self._entries.move_to_end(key)
         return CacheHit(value=dict(entry.value), similarity=round(float(sims[best]), 4))
 
-    def store(self, prompt: str, value: dict[str, Any], namespace: str = "") -> bool:
-        """Return whether the answer was stored."""
+    def store(
+        self,
+        prompt: str,
+        value: dict[str, Any],
+        namespace: str = "",
+        doc_ids: tuple[str, ...] = (),
+    ) -> bool:
+        """Store the answer in place of any near-duplicate; return whether it was stored."""
         if not self.enabled:
             return False
         vec = self._vector(prompt)
         if vec is None:
             return False
-        self._entries[self._next_id] = _Entry(vec, namespace, dict(value), self._clock())
+        # Otherwise the old answer would keep winning lookups until it expired.
+        for key in [
+            k
+            for k, e in self._entries.items()
+            if e.namespace == namespace and float(e.vector @ vec) >= self.threshold
+        ]:
+            self._remove(key)
+        key = self._next_id
         self._next_id += 1
+        self._entries[key] = _Entry(vec, namespace, dict(value), self._clock(), tuple(doc_ids))
+        for doc_id in doc_ids:
+            self._by_doc.setdefault(doc_id, set()).add(key)
         while len(self._entries) > self.max_entries:
-            self._entries.popitem(last=False)
+            self._remove(next(iter(self._entries)))
         return True
 
 
