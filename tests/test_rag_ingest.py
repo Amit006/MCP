@@ -14,7 +14,7 @@ async def test_rag_ingest_returns_chunk_count():
         result = await tool.run({"text": "some document text", "metadata": {"source": "test.pdf"}})
         assert result["chunks"] == 2
         assert "doc_id" in result
-        mock_store.add_documents.assert_called_once_with(fake_chunks)
+        mock_store.replace_document.assert_called_once_with("test.pdf", fake_chunks)
 
 
 @pytest.mark.asyncio
