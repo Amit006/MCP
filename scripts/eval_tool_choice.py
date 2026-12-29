@@ -6,14 +6,14 @@ Run A: the model sees all 16 tools.
 Run B: the model sees only 4 tools (the right one + 3 random others).
 We only read the model's FIRST tool request. No tool is run, so nothing is changed.
 
-  python eval_tool_choice.py            # both runs
-  python eval_tool_choice.py --runs 3   # repeat each question 3 times
+  python scripts/eval_tool_choice.py            # both runs
+  python scripts/eval_tool_choice.py --runs 3   # repeat each question 3 times
 """
 import os, random, sys, tempfile, time, json
 from pathlib import Path
 
 os.environ.setdefault("MCP_FS_ROOT", tempfile.mkdtemp(prefix="eval_fs_"))  # registers the file tools
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from app.main import registry  # noqa: E402
 import ollama  # noqa: E402
 

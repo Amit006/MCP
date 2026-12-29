@@ -1,4 +1,4 @@
-from demo_tool_performance import build_cases, error_of
+from scripts.demo_tool_performance import build_cases, error_of
 
 from app.main import registry
 from app.tools.filesystem import register_file_tools

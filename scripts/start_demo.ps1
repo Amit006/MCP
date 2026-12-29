@@ -6,7 +6,8 @@ if (Get-NetTCPConnection -LocalPort $Port -State Listen -ErrorAction SilentlyCon
     exit 1
 }
 
-Set-Location $PSScriptRoot
-$env:MCP_FS_ROOT = "$PSScriptRoot\demo"
+$root = Split-Path $PSScriptRoot -Parent
+Set-Location $root
+$env:MCP_FS_ROOT = "$root\demo"
 Write-Host "Allowed folder: $env:MCP_FS_ROOT" -ForegroundColor Green
-& "$PSScriptRoot\.venv\Scripts\python.exe" -m uvicorn app.main:app --port $Port
+& "$root\.venv\Scripts\python.exe" -m uvicorn app.main:app --port $Port

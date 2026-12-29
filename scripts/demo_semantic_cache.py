@@ -1,4 +1,4 @@
- """
+"""
 Semantic cache demo for the Reel. Runs in-process (no server, no login on screen).
 
 Round 1: 3 new questions -> the model answers (MISS), the cache stores them.
@@ -7,22 +7,25 @@ Round 3: look-alike questions that mean something else -> should MISS.
 Round 4: round 3 again with a loose threshold, to show what goes wrong.
 Each line shows the best similarity score, even on a miss.
 
-  python demo_semantic_cache.py              # real model (Ollama)
-  python demo_semantic_cache.py --users      # two users: private by default, shared on request
-  python demo_semantic_cache.py --fake-llm   # no model: a 2 s fake answer (also works with --users)
+  python scripts/demo_semantic_cache.py              # real model (Ollama)
+  python scripts/demo_semantic_cache.py --users      # two users: private by default, shared on request
+  python scripts/demo_semantic_cache.py --fake-llm   # no model: a 2 s fake answer (also works with --users)
 """
 import asyncio
 import sys
 import time
 from collections import OrderedDict
+from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
 import numpy as np
 
-from app.core.identity import current_user_id
-from app.core.semantic_cache import semantic_cache
-from app.tools.llm_inference import LLMInferenceTool
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from app.core.identity import current_user_id  # noqa: E402
+from app.core.semantic_cache import semantic_cache  # noqa: E402
+from app.tools.llm_inference import LLMInferenceTool  # noqa: E402
 
 SYSTEM = "Answer in one short sentence."
 FIRST = ["What is RAG in AI?", "How do I reset my password?", "What is the refund policy?"]

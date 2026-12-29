@@ -1,8 +1,8 @@
 """
 Time every MCP tool through the live server and print one table.
 
-  .\\start_demo.ps1                  # window A
-  python demo_tool_performance.py   # window B
+  .\\scripts\\start_demo.ps1          # window A
+  python scripts/demo_tool_performance.py   # window B
 
 Test data: files go in a new perf_<id> folder inside --root, and Neo4j entries
 under a new user perf-test-<id>. Both are removed at the end. Documents added by
@@ -11,9 +11,13 @@ rag_ingest stay in the server's memory until it restarts.
 import argparse
 import shutil
 import statistics
+import sys
 import time
 import uuid
 from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
 
 FAST_RUNS, MODEL_RUNS = 10, 3
 MODEL_TOOLS = {"llm_inference", "rag_query"}
@@ -68,7 +72,7 @@ def main():
 
     parser = argparse.ArgumentParser(description="Time every MCP tool through the live server.")
     parser.add_argument("--port", type=int, default=8000)
-    parser.add_argument("--root", default=str(Path(__file__).parent / "demo"), help="the server's MCP_FS_ROOT folder")
+    parser.add_argument("--root", default=str(ROOT / "demo"), help="the server's MCP_FS_ROOT folder")
     args = parser.parse_args()
 
     run_id = uuid.uuid4().hex[:8]
@@ -128,7 +132,7 @@ def main():
 
     print(f"{len(offered) - len(failed)} of {len(offered)} tools passed")
     if len(offered) < len(cases):
-        print("Some tools are not offered. Start the server with .\\start_demo.ps1 to get all 16.")
+        print("Some tools are not offered. Start the server with .\\scripts\\start_demo.ps1 to get all 16.")
     return 1 if failed else 0
 
 

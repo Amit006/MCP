@@ -5,8 +5,8 @@ Starts this repo's MCP server over stdio (real MCP protocol) with MCP_FS_ROOT
 set to a temp folder. The model sees the 16 tools, picks the file tools itself,
 and every call goes through the server's folder fence.
 
-  python app/tools/demo_ai_files.py             # full run (needs the model, e.g. Ollama)
-  python app/tools/demo_ai_files.py --no-model  # only check the MCP side
+  python scripts/demo_ai_files.py             # full run (needs the model, e.g. Ollama)
+  python scripts/demo_ai_files.py --no-model  # only check the MCP side
 """
 import asyncio
 import os
@@ -15,7 +15,7 @@ import tempfile
 import time
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from mcp import ClientSession, StdioServerParameters  # noqa: E402
