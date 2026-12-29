@@ -13,9 +13,85 @@ Each topic has the same layout: what it is, steps to show it, with and without i
 
 [Topic 7](#7-tool-performance) times all 16 tools.
 
-**Showing caching?** Go straight to [Caching demo starts here](#caching-demo-starts-here).
+**Showing caching?** Go straight to [CACHING: run the tests](#caching-run-the-tests).
 
 **Where the numbers come from:** measured on this laptop on 23 Dec 2026 with `qwen3.5:4b` on Ollama, except the thinking-on figures in topic 3, which were recorded earlier. Results vary from run to run.
+
+# CACHING: run the tests
+
+Run these in order. Each one says what you should see. Times were measured on this laptop on 29 Dec 2026 and vary from run to run.
+
+**Get ready**
+
+1. Open a WSL window and leave it open, so Ollama stays reachable.
+2. Open PowerShell and run:
+
+   ```powershell
+   cd C:\Users\nayek\Documents\Work\anthropic-mcp-hub
+   .\.venv\Scripts\Activate.ps1
+   ```
+
+**Test 1: automated cache tests (no Ollama needed)**
+
+3. Run:
+
+   ```powershell
+   python -m pytest tests/test_semantic_cache.py tests/test_cache_user_isolation.py tests/test_shared_cache.py -q
+   ```
+
+4. You should see `36 passed`.
+
+**Test 2: a reworded question is answered from the cache**
+
+5. Run:
+
+   ```powershell
+   python scripts/demo_semantic_cache.py
+   ```
+
+6. You should see:
+   - Round 2: 3 `HIT`, a few milliseconds each. A model answer took about 0.6 s.
+   - Round 3: 3 `MISS`, because the meaning is different.
+   - Round 4: 1 wrong `HIT`, because the threshold is loosened to 0.70.
+
+**Test 3: users are kept apart**
+
+7. Run:
+
+   ```powershell
+   python scripts/demo_semantic_cache.py --users
+   ```
+
+8. You should see Bob get a `MISS` on Alice's private question, and a `HIT (shared)` on the one Alice shared.
+
+**Test 4: a changed document is forgotten right away**
+
+9. Run:
+
+   ```powershell
+   python scripts/demo_invalidation.py
+   ```
+
+10. You should see:
+
+    | Step | Answer | Time | `cache_hit` | Invalidated |
+    | --- | --- | --- | --- | --- |
+    | First ask | 30 days | 662 ms | False | 0 |
+    | Same question | 30 days | 9 ms | True | 0 |
+    | After rewriting the policy to 15 days | 15 days | 421 ms | False | 1 |
+
+**Test 5: speed through the live server**
+
+11. In a second window (window A), go to the project and run `.\scripts\start_demo.ps1`.
+12. In your first window, run:
+
+    ```powershell
+    python scripts/demo_llm_timing.py
+    ```
+
+13. You should see CALL 3 show `Cache: HIT` and finish far faster than CALL 2.
+
+**More:** refreshing an answer and letting one expire are Parts D and E under [Caching demo starts here](#caching-demo-starts-here).
 
 ## Setup
 
@@ -32,7 +108,7 @@ Ollama runs inside WSL (Ubuntu), so Windows can reach it only while WSL is runni
 
    ```powershell
    cd C:\Users\nayek\Documents\Work\anthropic-mcp-hub
-   .\start_demo.ps1
+   .\scripts\start_demo.ps1
    ```
 
 3. Open window B for the demo commands:
@@ -53,7 +129,7 @@ Ollama runs inside WSL (Ubuntu), so Windows can reach it only while WSL is runni
 3. Ask your own question:
 
    ```powershell
-   python demo_llm_timing.py --prompt "Write a haiku about running AI on a laptop."
+   python scripts/demo_llm_timing.py --prompt "Write a haiku about running AI on a laptop."
    ```
 
 | | Without (cloud) | With (local) |
@@ -81,7 +157,7 @@ Ollama runs inside WSL (Ubuntu), so Windows can reach it only while WSL is runni
 2. Run the timing script:
 
    ```powershell
-   python demo_llm_timing.py
+   python scripts/demo_llm_timing.py
    ```
 
 3. Compare CALL 1 (cold) with CALL 2 (warm). Both skip the cache, so both measure the model.
@@ -95,7 +171,7 @@ Ollama runs inside WSL (Ubuntu), so Windows can reach it only while WSL is runni
 
 The warm call was 11.2x faster. Loading is the main difference. It took 7-17 s across test runs, so the ratio will move.
 
-**Before recording:** run `python demo_llm_timing.py` once after every server restart, then unload the model and run it again. The first call after a restart can take many seconds longer (29.4 s in one test), most likely because the server also loads the cache's embedding model.
+**Before recording:** run `python scripts/demo_llm_timing.py` once after every server restart, then unload the model and run it again. The first call after a restart can take many seconds longer (29.4 s in one test), most likely because the server also loads the cache's embedding model.
 
 **Pros:** removes the loading wait on every call after the first.
 
@@ -107,7 +183,7 @@ The warm call was 11.2x faster. Loading is the main difference. It took 7-17 s a
 
 **Steps**
 
-1. Keep the default and run `python demo_llm_timing.py`.
+1. Keep the default and run `python scripts/demo_llm_timing.py`.
 2. To compare, set `OLLAMA_REASONING=true` in `.env`, restart the server and run it again. Expect a long wait.
 3. Set it back to `false` and restart.
 
@@ -149,7 +225,7 @@ $env:OLLAMA_BASE_URL = "http://127.0.0.1:11434"
 2. Run the cache demo:
 
    ```powershell
-   python demo_semantic_cache.py
+   python scripts/demo_semantic_cache.py
    ```
 
 3. Point out each round as it prints:
@@ -166,13 +242,13 @@ $env:OLLAMA_BASE_URL = "http://127.0.0.1:11434"
 4. In window A, start the server:
 
    ```powershell
-   .\start_demo.ps1
+   .\scripts\start_demo.ps1
    ```
 
 5. In window B, run the timing demo:
 
    ```powershell
-   python demo_llm_timing.py
+   python scripts/demo_llm_timing.py
    ```
 
 6. Compare the last two calls:
@@ -186,7 +262,7 @@ $env:OLLAMA_BASE_URL = "http://127.0.0.1:11434"
 8. Run the two-user demo:
 
    ```powershell
-   python demo_semantic_cache.py --users
+   python scripts/demo_semantic_cache.py --users
    ```
 
 9. Point out each line (measured 25 Dec 2026):
@@ -200,6 +276,83 @@ $env:OLLAMA_BASE_URL = "http://127.0.0.1:11434"
    | Bob, reworded | `HIT (shared)`, 0.04 s | Alice chose to share it |
 
    The script sets the user directly. On the live server, the user comes from the login token.
+
+**Part D: refresh an old answer (uses the live server)**
+
+The question asks for a random number, so you can see at once when the answer changes.
+
+10. Keep the server from Part B running in window A. In window B, log in and create a helper (paste once):
+
+    ```powershell
+    $base  = "http://127.0.0.1:8000"
+    $token = (Invoke-RestMethod "$base/auth/token" -Method Post -Body @{username="admin"; password="changeme"}).access_token
+    $h     = @{ Authorization = "Bearer $token" }
+
+    function Ask($prompt, $use_cache = $true, $share = $false) {
+        $body = @{ prompt = $prompt; use_cache = $use_cache; share = $share } | ConvertTo-Json
+        (Invoke-RestMethod "$base/api/v1/tools/llm_inference" -Method Post -Headers $h -ContentType "application/json" -Body $body -TimeoutSec 300).result |
+            Select-Object response, cache_hit, cache_source, similarity, time_ms | Format-List
+    }
+
+    $q = "Pick a random number between 1 and 1000000. Reply with only the number."
+    ```
+
+11. Run these one at a time:
+
+    ```powershell
+    Ask $q           # 1. New question
+    Ask $q           # 2. Same question again
+    Ask $q $false    # 3. Refresh (use_cache = false)
+    Ask $q           # 4. Ask once more
+    ```
+
+12. Compare the numbers (measured 27 Dec 2026; yours will differ):
+
+    | Call | `response` | `cache_hit` | Time | Why |
+    | --- | --- | --- | --- | --- |
+    | 1 | 742913 | False | 6.8 s | Nothing stored yet, and the first call after a server start is slow |
+    | 2 | 742913 | True | 0.01 s | Stored answer |
+    | 3 | **438275** | False | 0.2 s | The model answers again |
+    | 4 | **438275** | True | 0.01 s | The new answer replaced the old one |
+
+    **It works if call 4 matches call 3.** If calls 1 and 3 happen to give the same number, run call 3 again.
+
+**Part E: let an old answer expire (uses the live server)**
+
+Answers normally expire after 24 hours. This part shortens that to 30 seconds so you can show it.
+
+13. In window A, stop the server with Ctrl+C, then start it with the short limit:
+
+    ```powershell
+    $env:SEMANTIC_CACHE_TTL_SECONDS = "30"
+    .\scripts\start_demo.ps1
+    ```
+
+14. In window B, paste the setup from step 10 again if it is a new window. Then run all four lines together:
+
+    ```powershell
+    Ask $q            # 1. New question
+    Ask $q            # 2. Same question again
+    Start-Sleep 35    # Wait until the answer is older than 30 seconds
+    Ask $q            # 3. Ask once more
+    ```
+
+15. Compare the results (measured 27 Dec 2026; yours will differ):
+
+    | Call | `response` | `cache_hit` | Time | Why |
+    | --- | --- | --- | --- | --- |
+    | 1 | 734251 | False | 0.4 s | Nothing stored yet |
+    | 2 | 734251 | True | 0.01 s | Stored answer |
+    | 3 | **647291** | False | 0.2 s | The stored answer expired, so the model answers again |
+
+    **It works if call 3 shows `cache_hit : False`.**
+
+16. Go back to 24 hours: press Ctrl+C in window A, then run:
+
+    ```powershell
+    Remove-Item Env:SEMANTIC_CACHE_TTL_SECONDS
+    .\scripts\start_demo.ps1
+    ```
 
 **Caching demo ends here.** The rest of this topic is background.
 
@@ -229,6 +382,22 @@ The user comes from the login token on every request, never from the tool input,
 - Prompts over 1,000 characters are never shared (see topic 5). The result's `shared` field says whether the answer is in the pool.
 - Any logged-in user can share, and a shared answer stays for up to 24 hours or until a restart. Never share personal data.
 
+### What if a cached answer is out of date?
+
+An answer is deleted after 24 hours, and the next ask calls the model again. To replace it sooner, send `"use_cache": false`:
+
+| Step | Request | Answer |
+| --- | --- | --- |
+| 1 | Ask a question | Model answers, and the answer is stored |
+| 2 | Ask again | Stored answer from step 1 |
+| 3 | Ask again with `"use_cache": false` | Model answers, and **the new answer replaces the old one** |
+| 4 | Ask again | Stored answer from step 3 |
+
+- Reworded questions are replaced too, if they score at or above the threshold.
+- Only your private answer is replaced. To replace the shared one as well, add `"share": true`. Any logged-in user can do this.
+- A refresh asks the same model again. It cannot add facts the model does not know, so use a tool that fetches live data for those.
+- **Document answers (`rag_query`)** are cached too. Ingesting a new version with the same `source` removes the answers built from the old one (Test 4). Adding a *different* document does not clear older answers.
+
 ### Why the threshold is 0.92
 
 | Stored question | New question | Score | At 0.92 | At 0.70 |
@@ -248,8 +417,8 @@ A strict threshold also misses some real matches: "What is the refund policy?" a
 | Repeated questions return in milliseconds | No gain when every question is new |
 | No model work on a hit, and no token cost with a cloud model | A close but different question can get the wrong answer |
 | Different users, models and system prompts never share answers | Each user's first ask still calls the model, unless another user shared the answer |
-| If the cache's embedding step fails, the model is called as normal | Answers can be up to 24 hours out of date |
-| Can be skipped per call with `"use_cache": false` | A restart clears it, because it lives in memory |
+| If the cache's embedding step fails, the model is called as normal | Answers can be up to 24 hours out of date, unless refreshed |
+| Can be refreshed per call with `"use_cache": false` | A restart clears it, because it lives in memory |
 
 **Good fit:** FAQs, support questions, repeated documentation questions.
 
@@ -264,7 +433,7 @@ A strict threshold also misses some real matches: "What is the refund policy?" a
 | `SEMANTIC_CACHE_MAX_ENTRIES` | `500` | Least recently used entries are dropped first |
 | `SEMANTIC_CACHE_TTL_SECONDS` | `86400` | How long an answer is kept (24 hours) |
 
-`"use_cache": false` skips the lookup, but the answer is still stored.
+`"use_cache": false` skips the lookup, and the new answer replaces the stored one.
 
 ## 5. Huge prompts and the cache
 
@@ -319,13 +488,13 @@ The answers here were short (about 10 tokens), so most of the model's time went 
 1. Run all ten tools inside a sandbox folder:
 
    ```powershell
-   python app/tools/demo_filesystem.py
+   python scripts/demo_filesystem.py
    ```
 
 2. Try all ten tools outside the allowed folder:
 
    ```powershell
-   python app/tools/demo_fence.py
+   python scripts/demo_fence.py
    ```
 
 3. For the version through the live server, follow commands 14-19 in the recording section below.
@@ -351,11 +520,11 @@ Code: [filesystem.py](app/tools/filesystem.py)
 
 **Steps**
 
-1. Start the server with `.\start_demo.ps1`, and make sure Ollama and Neo4j are running.
+1. Start the server with `.\scripts\start_demo.ps1`, and make sure Ollama and Neo4j are running.
 2. In window B, run:
 
    ```powershell
-   python demo_tool_performance.py
+   python scripts/demo_tool_performance.py
    ```
 
 3. Read the table. It takes about a minute.
@@ -412,10 +581,10 @@ cd C:\Users\nayek\Documents\Work\anthropic-mcp-hub
 
 # 2. Sets MCP_FS_ROOT to the demo folder, then starts the server with 16 tools.
 # It refuses to start if an old server still holds port 8000 (Ctrl+C that one first).
-.\start_demo.ps1
+.\scripts\start_demo.ps1
 ```
 
-If the tool count shows **6**, the server was started without `MCP_FS_ROOT`: press Ctrl+C and run `.\start_demo.ps1`.
+If the tool count shows **6**, the server was started without `MCP_FS_ROOT`: press Ctrl+C and run `.\scripts\start_demo.ps1`.
 
 #### Window B — setup (off camera)
 
@@ -450,7 +619,7 @@ Clear-Host
 
 ```powershell
 # 12. Cold, warm, then a cache hit on a reworded prompt
-python demo_llm_timing.py
+python scripts/demo_llm_timing.py
 
 # 13. Count the tools on the server (prints 16)
 (Invoke-RestMethod "$base/api/v1/tools" -Headers $h).tools.Count
@@ -484,7 +653,7 @@ Invoke-Tool read_file @{ path = "$PWD\demo\..\private.txt" }    # success : Fals
 
 ```powershell
 # 20. Tries all 10 file tools outside the folder (calls them directly, not through the server)
-python app/tools/demo_fence.py
+python scripts/demo_fence.py
 ```
 
 The 0–3 s hook and 34–40 s ending need no commands.
